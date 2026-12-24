@@ -6,6 +6,9 @@ on:
     - cron: "37 5 * * *"
       timezone: "Asia/Kolkata"
   workflow_dispatch: # "Run workflow" button for testing
+  push: # a commit to agent.py starts a test run
+    branches: [main]
+    paths: [agent.py]
 
 permissions:
   contents: read
@@ -19,6 +22,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - name: Wait 3 minutes after a code change
+        if: github.event_name == 'push'
+        run: sleep 180
       - name: Run the agent
         run: python3 agent.py
         env:
