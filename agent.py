@@ -16,7 +16,8 @@ from zoneinfo import ZoneInfo
 # `or` (not a get() default) because GitHub passes unset variables as "".
 INTERESTS = os.getenv("NEWS_INTERESTS") or "the most important India news in every category"
 TZ = ZoneInfo(os.getenv("NEWS_TZ") or "Asia/Kolkata")
-MODELS = list(dict.fromkeys([os.getenv("GEMINI_MODEL") or "gemini-3.8-flash", "gemini-3.5-flash-lite"]))
+MODELS = list(dict.fromkeys([os.getenv("GEMINI_MODEL") or "gemini-3.8-flash", "gemini-3.5-flash-lite",
+                             "gemini-3.1-flash-lite"]))
 
 # One post per edition. "it_query" is what counts as IT news (GNews search syntax).
 EDITIONS = [
@@ -183,9 +184,9 @@ def send_telegram(text, parse_mode="HTML", preview=None):
     payload = {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text, "link_preview_options": options}
     if parse_mode:
         payload["parse_mode"] = parse_mode
-    # retries=1: retrying a send that timed out could deliver it twice.
+    # A dropped connection is retried. In rare cases this can post a message twice.
     http_json(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage",
-              payload, retries=1)
+              payload, retries=4)
 
 
 def wait_until_send_time():
@@ -214,14 +215,19 @@ def main():
         messages += [(text, stories[0]["url"] if i == 0 else None) for i, text in enumerate(parts)]
         print(f"{edition['lang']}: {len(stories)} stories from {len(articles)} articles")
     wait_until_send_time()
+    unsent = 0
     for text, preview in messages:
-        send_telegram(text, preview=preview)
-        time.sleep(0 if DRY_RUN else 2)
+        try:
+            send_telegram(text, preview=preview)
+        except RuntimeError as err:  # keep going so one failure doesn't lose the rest
+            print(f"Telegram send failed: {err}", file=sys.stderr)
+            unsent += 1
+        time.sleep(0 if DRY_RUN else 3)
+    if unsent:
+        sys.exit(f"{unsent} of {len(messages)} messages were not sent. See the log above.")
     if failed:
         sys.exit(f"No articles for: {', '.join(failed)}. See the log above.")
 
 
 if __name__ == "__main__":
     main()
-
-# test run
