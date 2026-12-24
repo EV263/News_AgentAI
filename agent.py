@@ -21,12 +21,12 @@ MODELS = list(dict.fromkeys([os.getenv("GEMINI_MODEL") or "gemini-3.8-flash", "g
 # One post per edition. "it_query" is what counts as IT news (GNews search syntax).
 EDITIONS = [
     {"lang": "en", "language": "English", "heading": "India News",
-     "sections": {"India": "India", "Finance": "Finance & Business", "IT": "IT & Tech", "Sports": "Sports",
+     "sections": {"Trending": "Trending Now", "India": "India", "Finance": "Finance & Business", "IT": "IT & Tech", "Sports": "Sports",
                   "Entertainment": "Entertainment", "Science": "Science", "Health": "Health"},
      "it_query": '"IT sector" OR software OR "artificial intelligence" OR cybersecurity OR Infosys OR TCS',
      "fallback": "AI summary unavailable today, so here are the raw headlines."},
     {"lang": "hi", "language": "Hindi (Devanagari script)", "heading": "भारत समाचार",
-     "sections": {"India": "देश", "Finance": "वित्त और व्यापार", "IT": "आईटी और टेक", "Sports": "खेल",
+     "sections": {"Trending": "ट्रेंडिंग", "India": "देश", "Finance": "वित्त और व्यापार", "IT": "आईटी और टेक", "Sports": "खेल",
                   "Entertainment": "मनोरंजन", "Science": "विज्ञान", "Health": "स्वास्थ्य"},
      "it_query": 'आईटी OR सॉफ्टवेयर OR "आर्टिफिशियल इंटेलिजेंस" OR साइबर',
      "fallback": "आज AI सारांश उपलब्ध नहीं है, इसलिए सीधे सुर्खियाँ पढ़ें।"},
@@ -58,7 +58,8 @@ def http_json(url, payload=None, headers=None, retries=3, timeout=90):
 def fetch_news(edition):
     since = (datetime.now(timezone.utc) - timedelta(hours=36)).strftime("%Y-%m-%dT%H:%M:%SZ")
     articles, seen = [], set()
-    feeds = [("India", "top-headlines", {"category": "nation"}),
+    feeds = [("Trending", "top-headlines", {"category": "general"}),
+             ("India", "top-headlines", {"category": "nation"}),
              ("Finance", "top-headlines", {"category": "business"}),
              ("IT", "search", {"q": edition["it_query"], "sortby": "publishedAt"}),
              ("Sports", "top-headlines", {"category": "sports"}),
@@ -128,7 +129,7 @@ Articles:
                     used.add(number)
                     stories.append({**articles[number], "summary": str(story["summary"])[:500]})
             if stories:
-                return str(result.get("overview", ""))[:600], stories[:21]
+                return str(result.get("overview", ""))[:600], stories[:24]
             raise ValueError("no usable stories in reply")
         except Exception as err:  # any AI problem falls through to the next option
             print(f"Model {model} failed: {err}", file=sys.stderr)
@@ -146,7 +147,7 @@ def plain_headlines(articles, edition):
 
 
 # ---------- 3. Deliver ----------
-ICONS = {"India": "🇮🇳", "Finance": "💰", "IT": "💻", "Sports": "🏆",
+ICONS = {"Trending": "🔥", "India": "🇮🇳", "Finance": "💰", "IT": "💻", "Sports": "🏆",
          "Entertainment": "🎬", "Science": "🔬", "Health": "🩺"}
 RANKS = ["🔹", "🔸", "▫️"]
 LINE = "━━━━━━━━━━━━━━"
