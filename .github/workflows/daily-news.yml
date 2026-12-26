@@ -2,7 +2,7 @@ name: Daily News Agent
 
 on:
   schedule:
-    - cron: "7 0 * * *" # 00:07 UTC = 5:37 AM IST
+    - cron: "0 6 * * *"
   workflow_dispatch:
   push:
     branches: [main]
