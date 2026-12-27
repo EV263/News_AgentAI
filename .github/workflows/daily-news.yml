@@ -2,9 +2,10 @@ name: Daily News Agent
 
 on:
   schedule:
-    - cron: "0 6 * * *"
-  workflow_dispatch:
-  push:
+    # Starts early to absorb GitHub's queue delay; the script sends at 06:00.
+    - cron: "7 0 * * *" # 00:07 UTC = 5:37 AM IST
+  workflow_dispatch: # "Run workflow" button for testing
+  push: # a commit to agent.py starts a test run
     branches: [main]
     paths: [agent.py]
 
@@ -29,7 +30,10 @@ jobs:
           GNEWS_API_KEY: ${{ secrets.GNEWS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_EN: ${{ secrets.TELEGRAM_CHAT_ID_EN }}
+          TELEGRAM_CHAT_ID_HI: ${{ secrets.TELEGRAM_CHAT_ID_HI }}
+          # Empty on manual runs, so tests are sent immediately.
           SEND_AT: ${{ github.event_name == 'schedule' && '06:00' || '' }}
+          # Optional: set these under Settings > Secrets and variables > Actions > Variables
           NEWS_INTERESTS: ${{ vars.NEWS_INTERESTS }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
